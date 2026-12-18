@@ -72,22 +72,14 @@ class OpportunitiesDB:
         self.conn.commit()
         return results
 
-    def mark_notified(self, opportunity_id, attempt_send=True):
+    def mark_notified(self, opportunity_id):
         """
         Mark an opportunity as notified.
-        If attempt_send is True, attempt to send email; notified_at is set only on success.
+        Updates notified_at to the current UTC timestamp.
         """
         cur = self.conn.cursor()
-        if attempt_send:
-            try:
-                # Import inside to avoid circular imports
-                from notifications.smtp import send_email
-                # Retrieve the opportunity to get email data (could be passed, but we fetch)
-                opp = self.get_opportunity_by_id(opportunity_id)
-                send_email(opp)
-                # If we reach here, email sent successfully
-                cur.execute("UPDATE opportunities SET notified_at = ? WHERE id = ?",
-                            (datetime.now(timezone.utc).isoformat(), opportunity_id))
+        cur.execute("UPDATE opportunities SET notified_at = ? WHERE id = ?",
+                    (datetime.now(timezone.utc).isoformat(), opportunity_id))
         self.conn.commit()
 
     def get_opportunity_by_id(self, opportunity_id):
